@@ -2,7 +2,7 @@
 """Film mugui at work with mugreel: previews/*.gif.
 
     python3 -B make_reels.py                    all of them (from the mugui folder; needs mugreel)
-    python3 -B make_reels.py datepicker ...     just these: lamp, datepicker, questions
+    python3 -B make_reels.py datepicker ...     just these: lamp, datepicker, questions, settings
 
 lamp films examples/lamp; the others film the small apps written out below. Each
 run copies the current package (and mugtext.py) into the app, so the GIFs show
@@ -155,6 +155,43 @@ while True:
 """
 
 
+# An app with three settings, shown on its screen; a double tap edits them with
+# mugui.SettingsMenu (the README's example).
+SETTINGS_APP = """
+import micropyxel as pyxel
+import mugui
+
+pyxel.init(start_audio=False)
+pyxel.set_palette([0x000000, 0xFFFFFF, 0x8A93A6, 0x7FD4FF, 0xFF5A4D, 0x1C2A33], 0)
+s = mugui.Settings("labyrinth", fiendish=False, shaded=True, speed=3)
+inp = mugui.Input()
+font = mugui.default_font()
+
+def show():
+    mode = "Fiendish" if s["fiendish"] else "Classic"
+    pyxel.cls(0)
+    font.text(16 - font.width(mode) // 2, 1, mode, 4 if s["fiendish"] else 3)
+    for k in range(5):                       # speed: 5 pips, as many lit
+        lit = k < s["speed"]
+        for y in range(10, 14):
+            for x in range(3 + 6 * k, 7 + 6 * k):
+                shade = (x + y) % 2 if s["shaded"] else 0
+                pyxel.pset(x, y, (1 if shade else 3) if lit else 5)
+    pyxel.render_graphics()
+
+while True:
+    inp.frame()
+    if "double" in inp.events:
+        mugui.SettingsMenu(s, [
+            mugui.Action("New maze", "new"),
+            mugui.Toggle("Mode", "fiendish", "Classic", "Fiendish"),
+            mugui.Toggle("Look", "shaded", "Flat", "Shaded"),
+            mugui.Choice("Speed", "speed", (1, 2, 3, 4, 5), ["Speed %d" % v for v in range(1, 6)]),
+        ], title="Labyrinth").run(inp)
+    show()
+"""
+
+
 def step(mug, d, n=1):
     for _ in range(n):
         mug.tilt(**{d: 20}, seconds=0.3)
@@ -213,7 +250,38 @@ def questions():
     mug.save(os.path.join(HERE, "previews", "questions.gif"))
 
 
-REELS = {"lamp": lamp, "datepicker": datepicker, "questions": questions}
+def settings():
+    mug = Reel(app(SETTINGS_APP))
+    mug.caption("An app shows its settings: a mode and a speed")
+    mug.wait(1.8)
+    mug.caption("Double tap: mugui.SettingsMenu")
+    mug.tap(2)
+    mug.wait(1.8)
+    mug.caption("The title shows the focused setting's value")
+    step(mug, "right")
+    mug.wait(1)
+    mug.caption("A toggle flips where it is")
+    mug.tap()
+    mug.wait(1.4)
+    mug.caption("A longer choice opens a sliding list")
+    step(mug, "right", 2)
+    mug.wait(0.6)
+    mug.tap()
+    mug.wait(1.2)
+    mug.caption("Tilt to a value, tap to set it")
+    step(mug, "right", 2)
+    mug.wait(0.4)
+    mug.tap()
+    mug.wait(1.2)
+    mug.caption("Done: saved in NVS, even over redeploys")
+    step(mug, "right")
+    mug.wait(0.6)
+    mug.tap()
+    mug.wait(2.4)
+    mug.save(os.path.join(HERE, "previews", "settings.gif"))
+
+
+REELS = {"lamp": lamp, "datepicker": datepicker, "questions": questions, "settings": settings}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or REELS:

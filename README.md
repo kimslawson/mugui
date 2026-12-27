@@ -88,6 +88,8 @@ The settings' names are buttons, and the title shows the focused one's value (on
 "Classic"). Tapping a toggle (or any choice of two) flips it where it is; tapping a longer
 choice opens its values as a sliding list. Labyrinth's double-tap menu is one.
 
+![A double tap opens the settings; on Mode the title says Classic, a tap flips it to Fiendish; Speed opens a sliding list, a tilt picks Speed 5; Done, and the app shows the new values](previews/settings.gif)
+
 ## Dialogs
 
 | Built-in font (`font=mugui.BUILTIN`) | Mug Sans (the default) |
@@ -198,7 +200,7 @@ aren't included, but [`fonts/tools/bubble/`](fonts/tools/bubble) fetches them fo
   `previews/*.gif` in the built-in font as measured on the mug, and the same scenes in
   `previews/mug-sans/` (`tour`, `erase`, `marquee`, `buttons`, `no-icon`, `icons`).
   `make_reels.py` films mugui at work with mugreel (`previews/input-and-settings.gif`,
-  `date-picker.gif`, `questions.gif`).
+  `settings.gif`, `date-picker.gif`, `questions.gif`).
 - **Where it's developed:** mugui and its fonts are developed in the authors' working
   repository, with the apps that use them, and mirrored here. There, `shared/mugui/` and
   `shared/fonts/` are the originals, and `shared/mugui/sync.py` copies the package into
