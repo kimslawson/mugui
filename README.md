@@ -96,7 +96,9 @@ since the last frame and fills in:
   `spin_deg` (330°) counts as a full circle, since a hand turning a mug round tends to
   stop a little short. At least 85 % of the turning in that time must go the same way, and
   readings while the mug is tipped past 45° don't count. The Mug Launcher takes a spin, in
-  any app, as "go home".
+  any app, as "go home". Turn the mug by its body or handle, **without touching the pad**:
+  a hand resting on the pad for 1 s is the firmware's quit (as on the first try on a real
+  mug, 2026-12-27: likely, not proven). It worked on the mug once the pad was left alone.
 - `invert_x`, `invert_y` flip `downhill` if a game feels backwards; `frame_ms` (40) sets the pace.
 - Holding the pad for 1 s quits the app: that's the firmware.
 
