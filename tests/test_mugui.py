@@ -133,6 +133,36 @@ class Tilt(Base):
         mug.shake(3)                                           # keep shaking: another after each rest
         self.assertEqual([e for e in self.events(mug) if e == "shake"], ["shake"] * 4)   # 1 + 3
 
+    def spins(self, mug):
+        return [e for e in self.events(mug) if e == "spin"]
+
+    def test_spin(self):
+        mug = self.app(LOOP.format(args=""))
+        mug.wait(0.2)
+        mug.turn(360, 2)                                       # one smooth turn in 2 s
+        mug.wait(0.5)
+        self.assertEqual(self.spins(mug), ["spin"])
+        mug.turn(-360, 1.5)                                    # the other way counts too
+        mug.wait(0.5)
+        self.assertEqual(self.spins(mug), ["spin"] * 2)
+        self.assertEqual(self.events(mug).count("left") + self.events(mug).count("shake"), 0)
+
+    def test_slow_or_jerky_turns_dont_spin(self):
+        mug = self.app(LOOP.format(args=""))
+        mug.wait(0.2)
+        mug.turn(360, 4.5)                                     # too slow
+        mug.wait(3.5)                                          # (or it adds to the next turn)
+        mug.turn(300, 1.2)                                     # back and forth: 360 net, 480 in all
+        mug.turn(-60, 0.4)
+        mug.turn(120, 0.6)
+        mug.wait(3.5)
+        mug.turn(300, 1)                                       # not far enough
+        mug.wait(3.5)
+        mug.tilt(left=60)                                      # tipped over: yaw isn't trusted
+        mug.wait(0.5)
+        mug.turn(360, 2)
+        self.assertEqual(self.spins(mug), [])
+
 
 class SettingsStore(Base):
     def test_defaults_saved_and_types(self):

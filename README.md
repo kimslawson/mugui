@@ -44,9 +44,10 @@ since the last frame and fills in:
 
 | | |
 | --- | --- |
-| `inp.events` | this frame's gestures: `"tap"`, `"double"`, `"triple"` (with `triple=True`), `"left"`, `"right"`, `"away"`, `"toward"` (tipped past `tilt_deg`, 12°; holding repeats after `repeat_first_s`, then every `repeat_s`), `"shake"` |
+| `inp.events` | this frame's gestures: `"tap"`, `"double"`, `"triple"` (with `triple=True`), `"left"`, `"right"`, `"away"`, `"toward"` (tipped past `tilt_deg`, 12°; holding repeats after `repeat_first_s`, then every `repeat_s`), `"shake"`, `"spin"` |
 | `inp.pitch`, `inp.roll` | degrees: + = rim tipped to the left / away from you (`None` without a sensor) |
 | `inp.downhill` | `(x, y)` in g, where a ball would roll: x + = right, y + = down the screen |
+| `inp.yaw` | degrees, the mug's turn on the table (0-360) |
 | `inp.accel` | `(x, y, z)` in g; upright at rest it's `(0, 0, 1)` |
 | `inp.pressed`, `inp.held_s` | a finger on the pad now, and for how long |
 
@@ -56,6 +57,11 @@ since the last frame and fills in:
 - **Shake:** the force on the mug swings past `shake_g` (0.8 g) above and below 1 g,
   `shake_jolts` (4) times within `shake_window_s` (1 s). Then it rests that long; keep
   shaking and another comes after.
+- **Spin:** the mug turned a full circle on the table, one way, within `spin_s` (3 s).
+  `spin_deg` (330°) counts as a full circle, since a hand turning a mug round tends to
+  stop a little short. At least 85 % of the turning in that time must go the same way, and
+  readings while the mug is tipped past 45° don't count. The Mug Launcher takes a spin, in
+  any app, as "go home".
 - `invert_x`, `invert_y` flip `downhill` if a game feels backwards; `frame_ms` (40) sets the pace.
 - Holding the pad for 1 s quits the app: that's the firmware.
 

@@ -8,8 +8,10 @@
 #                                 #   "left", "right", "away", "toward": the mug tipped
 #                                 #     past tilt_deg that way; holding it repeats
 #                                 #   "shake"
+#                                 #   "spin": turned a full circle on the table
 #       inp.pitch, inp.roll       # degrees: + = rim tipped left / away from you (None
 #                                 #   without a sensor). For dialogs: d.update(dt, inp.pitch)
+#       inp.yaw                   # degrees, the mug's turn on the table (0-360)
 #       inp.downhill              # (x, y) in g, where a ball would roll: x + = right,
 #                                 #   y + = down the screen; 0.34 is a 20 degree tip
 #       inp.accel                 # (x, y, z) in g; upright at rest (0, 0, 1)
@@ -27,6 +29,13 @@
 # Shake: the force on the mug swings past shake_g above and below 1 g, the
 # opposite way each time, shake_jolts times within shake_window_s. Then it
 # rests for shake_window_s; keep shaking and another comes after that.
+#
+# Spin: the mug turned a full circle on the table, one way, within spin_s (3 s).
+# spin_deg (330) is how far counts as a full circle: a hand turning a mug round
+# tends to stop a little short. It must be smooth: at least 85 % of the turning in
+# that time went the same way. Readings while the mug is tipped past 45 degrees don't count (yaw
+# jumps near the sideways), nor do jumps of over 90 degrees in one frame (a glitch).
+# The Mug Launcher takes a spin, in any app, as "go home".
 #
 # Holding the pad for 1 s quits the app: that's the firmware, not mugui.
 #
@@ -47,7 +56,7 @@ class Input:
     def __init__(self, frame_ms=40, triple=False, tilt_deg=12.0, repeat_first_s=0.6,
                  repeat_s=0.3, repeat_fast_s=None, shake_g=0.8, shake_jolts=4,
                  shake_window_s=1.0, triple_s=0.7, invert_x=False, invert_y=False,
-                 sensor=True, min_pause_ms=15):
+                 sensor=True, min_pause_ms=15, spin_deg=330.0, spin_s=3.0):
         """invert_x / invert_y flip downhill (not pitch and roll), if a game feels
         backwards. sensor=False: don't start the motion sensor. min_pause_ms: the
         least frame() sleeps, however long the frame took (raise it after heavy
@@ -61,6 +70,9 @@ class Input:
         self.shake_g, self.shake_jolts, self.shake_window_s = shake_g, shake_jolts, shake_window_s
         self.triple_ms = int(triple_s * 1000)
         self.invert_x, self.invert_y = invert_x, invert_y
+        self.spin_deg, self.spin_ms = spin_deg, int(spin_s * 1000)
+        self.yaw = None
+        self._turns, self._last_yaw = [], None          # (ticks, degrees turned) per frame
         self.events = []
         self.dt = 0.0
         self.pitch = self.roll = self.accel = None
@@ -140,7 +152,7 @@ class Input:
         if self.g is None:
             return
         try:
-            _, pitch, roll = self.g.get_euler()
+            yaw, pitch, roll = self.g.get_euler()
             ax, ay, az = self.g.get_accel()
         except (RuntimeError, OSError):
             return                                      # a missed reading: keep the last one
@@ -151,6 +163,26 @@ class Input:
         self._step("x", pitch, "left", "right")
         self._step("y", roll, "away", "toward")
         self._shake(now, math.sqrt(ax * ax + ay * ay + az * az) - 1.0)
+        self._spin(now, yaw, pitch, roll)
+
+    def _spin(self, now, yaw, pitch, roll):
+        self.yaw = yaw % 360.0
+        last, self._last_yaw = self._last_yaw, yaw
+        if last is None or abs(pitch) > 45 or abs(roll) > 45:
+            self._turns = []                            # tipped over: start again
+            return
+        d = (yaw - last + 180.0) % 360.0 - 180.0         # the turn since the last frame
+        if abs(d) > 90:
+            return                                      # a jump, not a turn
+        turns = self._turns
+        turns.append((now, d))
+        while turns and time.ticks_diff(now, turns[0][0]) > self.spin_ms:
+            turns.pop(0)
+        net = sum(t[1] for t in turns)
+        gross = sum(abs(t[1]) for t in turns)
+        if abs(net) >= self.spin_deg and abs(net) >= 0.85 * gross:
+            self.events.append("spin")
+            self._turns = []                            # one spin, not one per frame after
 
     def _step(self, axis, angle, plus, minus):
         state = self._steps[axis]
