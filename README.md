@@ -59,37 +59,6 @@ since the last frame and fills in:
 - `invert_x`, `invert_y` flip `downhill` if a game feels backwards; `frame_ms` (40) sets the pace.
 - Holding the pad for 1 s quits the app: that's the firmware.
 
-## Settings
-
-```python
-s = mugui.Settings("labyrinth", fiendish=False, shaded=True, speed=3)
-s["shaded"]              # the saved value, else the default
-s["shaded"] = False      # saved at once
-s.reset()                # back to the defaults
-```
-
-Kept in the ESP32's NVS, which survives redeploys (files don't). Values are bools, ints,
-floats or short strings; keys and the name are at most 15 characters (an NVS rule, checked
-up front).
-
-`mugui.SettingsMenu(s, items, title=, icon=, accent=, font=)` edits them, in the dialogs' look:
-
-```python
-menu = mugui.SettingsMenu(s, [
-    mugui.Action("New maze", "new"),                    # closes the menu: run() returns "new"
-    mugui.Toggle("Mode", "fiendish", "Classic", "Fiendish"),
-    mugui.Choice("Speed", "speed", (1, 2, 3, 4, 5)),    # texts=(...) to show them differently
-], title="Labyrinth", font=sans)
-result = menu.run(inp)   # "done" (the Done button) or an Action's result
-menu.changed             # the keys that changed
-```
-
-The settings' names are buttons, and the title shows the focused one's value (on [Mode]:
-"Classic"). Tapping a toggle (or any choice of two) flips it where it is; tapping a longer
-choice opens its values as a sliding list. Labyrinth's double-tap menu is one.
-
-![A double tap opens the settings; on Mode the title says Classic, a tap flips it to Fiendish; Speed opens a sliding list, a tilt picks Speed 5; Done, and the app shows the new values](previews/settings.gif)
-
 ## Dialogs
 
 | Built-in font (`font=mugui.BUILTIN`) | Mug Sans (the default) |
@@ -126,6 +95,37 @@ choice = d.tap()          # index of the chosen button
 - **Font:** Mug Sans unless `font=` says otherwise: any `mugtext.Font`, or `mugui.BUILTIN` for
   the mug's 4 × 6 font. Mug Sans fits more in the title and on the buttons.
 - **Palette:** uses indices `palette_base`..+3 (251-254 by default); pick free ones.
+
+## Settings
+
+```python
+s = mugui.Settings("labyrinth", fiendish=False, shaded=True, speed=3)
+s["shaded"]              # the saved value, else the default
+s["shaded"] = False      # saved at once
+s.reset()                # back to the defaults
+```
+
+Kept in the ESP32's NVS, which survives redeploys (files don't). Values are bools, ints,
+floats or short strings; keys and the name are at most 15 characters (an NVS rule, checked
+up front).
+
+`mugui.SettingsMenu(s, items, title=, icon=, accent=, font=)` edits them, in the dialogs' look:
+
+```python
+menu = mugui.SettingsMenu(s, [
+    mugui.Action("New maze", "new"),                    # closes the menu: run() returns "new"
+    mugui.Toggle("Mode", "fiendish", "Classic", "Fiendish"),
+    mugui.Choice("Speed", "speed", (1, 2, 3, 4, 5)),    # texts=(...) to show them differently
+], title="Labyrinth", font=sans)
+result = menu.run(inp)   # "done" (the Done button) or an Action's result
+menu.changed             # the keys that changed
+```
+
+The settings' names are buttons, and the title shows the focused one's value (on [Mode]:
+"Classic"). Tapping a toggle (or any choice of two) flips it where it is; tapping a longer
+choice opens its values as a sliding list. Labyrinth's double-tap menu is one.
+
+![A double tap opens the settings; on Mode the title says Classic, a tap flips it to Fiendish; Speed opens a sliding list, a tilt picks Speed 5; Done, and the app shows the new values](previews/settings.gif)
 
 ## Date picker
 
