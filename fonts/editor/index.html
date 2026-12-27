@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mug font editor</title>
+<style>
+  :root { color-scheme: dark; --bg: #111317; --panel: #1a1d23; --line: #2c313a; --text: #e6e8ec;
+          --dim: #8a93a6; --accent: #ffd34d; --on: #f2f2f2; --off: #23262d; --guide: #5a3a3a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { display: flex; gap: 10px; align-items: center; padding: 10px 16px;
+           border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; }
+  header h1 { font-size: 15px; margin: 0 8px 0 0; }
+  #status { color: var(--dim); margin-left: auto; }
+  #status.dirty { color: var(--accent); }
+  #status.bad { color: #ff7a6b; }
+  main { display: grid; grid-template-columns: 280px minmax(0, 1fr) 280px; gap: 14px; padding: 14px 16px; }
+  @media (max-width: 1150px) { main { grid-template-columns: 240px minmax(0, 1fr); } main > section:last-child { grid-column: 1 / -1; } }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 0 0 10px; }
+  button, input, select, textarea { font: inherit; color: var(--text); background: #0e1014;
+         border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  .glyphs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; max-height: 62vh; overflow: auto; }
+  .glyphs button { padding: 3px 0 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .glyphs button.sel { border-color: var(--accent); }
+  .glyphs button span { font-size: 10px; color: var(--dim); }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+  .row label { color: var(--dim); }
+  input[type=number] { width: 64px; }
+  canvas { image-rendering: pixelated; display: block; }
+  #pixels { cursor: crosshair; margin: 8px 0; }
+  .hint { color: var(--dim); font-size: 12px; }
+  #kerns { max-height: 34vh; overflow: auto; display: grid; grid-template-columns: 1fr auto auto auto; gap: 4px 6px; align-items: center; }
+  #kerns .pair { font-family: ui-monospace, Menlo, monospace; }
+  #kerns .pair.sel { color: var(--accent); }
+  textarea { width: 100%; height: 86px; resize: vertical; font-family: ui-monospace, Menlo, monospace; }
+  .strip { overflow-x: auto; margin: 6px 0 12px; border-radius: 6px; background: #07080a; }
+  .strip canvas { cursor: pointer; }
+  .preview-title { display: flex; justify-content: space-between; color: var(--dim); font-size: 12px; }
+  .seg { display: inline-flex; }
+  .seg[hidden] { display: none; }
+  .seg button { border-radius: 0; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+  .seg button.on, .swatch.on { border-color: var(--accent); color: var(--accent); background: #2b2f38; }
+  .colouronly { display: none; }
+  body.colour .colouronly { display: flex; }
+  .swatch { padding: 3px 6px; }
+  .swatch i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 4px; border: 1px solid #444; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mug font editor</h1>
+  <select id="fontSel"></select>
+  <span class="seg" id="modeSeg" hidden><button id="modePixels" class="on" title="Edit the one-colour version">Pixels</button><button id="modeColour" title="Paint the colour version">Colour</button></span>
+  <button id="undo" title="Undo (⌘Z)">Undo</button>
+  <button id="redo" title="Redo (⇧⌘Z)">Redo</button>
+  <button id="save" title="Save and build (⌘S)">Save &amp; build</button>
+  <span id="status">Loading…</span>
+</header>
+<main>
+  <section>
+    <h2>Glyphs</h2>
+    <div class="glyphs" id="glyphs"></div>
+    <div class="row"><input id="newGlyph" maxlength="2" placeholder="char" style="width:60px"><button id="addGlyph">Add glyph</button></div>
+    <p class="hint">Type a character (outside text fields) to jump to it.</p>
+  </section>
+
+  <section>
+    <h2>Glyph <span id="glyphName"></span></h2>
+    <div class="row">
+      <button data-col="addL">+ col left</button><button data-col="delL">− col left</button>
+      <button data-col="delR">− col right</button><button data-col="addR">+ col right</button>
+      <button id="shiftUp">↑</button><button id="shiftDown">↓</button><button id="clear">Clear</button>
+    </div>
+    <div class="row colouronly"><label>Paint</label><span id="swatches"></span>
+      <button id="monoFromColour" title="Make this glyph's one-colour version match its colour shape">Mono from colour</button></div>
+    <canvas id="pixels"></canvas>
+    <div class="row">
+      <label>Advance</label><input type="number" id="adv"><label><input type="checkbox" id="advAuto"> auto (width + tracking)</label>
+      <label>Left bearing</label><input type="number" id="xoff">
+    </div>
+    <p class="hint">Click or drag to paint (the first pixel decides on or off). Lines: cap top, x-height, baseline; the shaded row is for descenders.</p>
+    <h2 style="margin-top:14px">Preview</h2>
+    <textarea id="samples"></textarea>
+    <div class="row"><label>Compare with</label><select id="compareSel"><option value="">nothing</option></select>
+      <label><input type="checkbox" id="mugView" checked> 32 × 16 mug view</label></div>
+    <div class="row"><label>Style</label>
+      <select id="style"><option value="solid">Solid</option><option value="rainbow">Rainbow (per character)</option>
+        <option value="gradient">Gradient (top to bottom)</option><option value="rowbow">Rainbow rows</option></select>
+      <input type="color" id="colA" value="#f2f2f2" title="Colour (gradient: top)">
+      <input type="color" id="colB" value="#ff4d4d" title="Gradient: bottom">
+      <label><input type="checkbox" id="outline"> outline</label><input type="color" id="outlineCol" value="#101114">
+      <label><input type="checkbox" id="shadow"> shadow</label><input type="color" id="shadowCol" value="#3a3f4a">
+      <label><input type="checkbox" id="busy"> busy background</label>
+      <label>Symbols</label><select id="symSel" title="Which symbol font text previews borrow from"><option value="">none</option></select>
+      <label title="Draw the symbols in their one-colour version, styled like the text"><input type="checkbox" id="monoSym"> one-colour symbols</label></div>
+    <div id="previews"></div>
+    <p class="hint">Click between two letters in a preview to select that pair for kerning.</p>
+  </section>
+
+  <section>
+    <h2>Kerning</h2>
+    <div class="row"><input id="pair" maxlength="2" placeholder="AV" style="width:60px">
+      <button id="kMinus">−1</button><button id="kPlus">+1</button><span id="kVal" class="hint"></span></div>
+    <div id="kerns"></div>
+    <h2 style="margin-top:14px">Metrics</h2>
+    <div id="metrics"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let font = null, fontId = null, sel = "A", undoStack = [], redoStack = [], dirty = false;
+let compare = null;
+const S = 18;  // editor pixel size
+const M = () => font.metrics;
+
+// ---- font model ----
+function glyph(f, ch) { return f.glyphs[ch]; }
+function gWidth(g) { return g && g.rows && g.rows.length ? g.rows[0].length : 0; }
+function advance(f, ch) {
+  const g = f.glyphs[ch];
+  if (!g) return f.metrics.space + f.metrics.tracking;
+  if (g.advance !== undefined) return g.advance;
+  if (ch === " ") return f.metrics.space;
+  return (g.x || 0) + gWidth(g) + f.metrics.tracking;
+}
+// Lay out text: lit pixels [[x,y]] and each character's start x (for picking pairs).
+function layout(f, s, x0 = 0, y0 = 0) {
+  const px = [], starts = [];
+  let x = x0, y = y0, n = 0;
+  const chars = [...s];
+  chars.forEach((ch, i) => {
+    if (ch === "\n") { x = x0; y += f.metrics.line_height; starts.push(null); return; }
+    starts.push([x, y, ch]);
+    const M = symFont();
+    let src = f, g = f.glyphs[ch], dy = 0;
+    if (!g && M && M.glyphs[ch] && f !== M) { src = M; g = M.glyphs[ch]; dy = f.metrics.cap - M.metrics.cap; }
+    const coloured = g && g.colours && !(src === M && f !== M && $("monoSym").checked) && !(f === src && mode === "pixels" && isColourFont(f));
+    if (g && g.rows) (coloured ? g.colours : g.rows).forEach((r, ry) => [...r].forEach((c, rx) => {
+      if (c === ".") return;
+      const row = dy + (g.y || 0) + ry;
+      px.push([x + (g.x || 0) + rx, y + row, n, row, coloured ? colourOf(src, c) : null]);
+    }));
+    if (ch !== " ") n++;
+    x += advance(src, ch) + (src === f ? ((f.kerning || {})[ch + (chars[i + 1] || "")] || 0) : 0);
+  });
+  return { px, starts, end: x };
+}
+
+// ---- colour glyphs (fonts with a palette, e.g. mug-moji) ----
+let mode = "pixels", brush = null, moji = null;
+// The symbol font previews borrow from: the copy being edited when it is the chosen one,
+// so unsaved edits show in every preview (compare font included), else the saved copy.
+const symFont = () => (moji && typeof font !== "undefined" && font && font.id === moji.id) ? font : moji;
+const isColourFont = f => !!(f && f.palette && Object.keys(f.palette).length);
+function frameCols(g) {                     // colours in the editing frame; derived if missing
+  const rows = frameRows(g), first = Object.keys(font.palette || { w: 1 })[0];
+  const h = rows.length, out = rows.map(r => [...r].map(c => c === "#" ? first : ".").join(""));
+  if (g && g.colours) g.colours.forEach((r, ry) => { const y = (g.y || 0) + ry; if (y >= 0 && y < h) out[y] = r; });
+  return out;
+}
+function setMode(m) {
+  mode = isColourFont(font) ? m : "pixels";
+  document.body.classList.toggle("colour", mode === "colour");
+  $("modePixels").classList.toggle("on", mode === "pixels");
+  $("modeColour").classList.toggle("on", mode === "colour");
+  render();
+}
+$("modePixels").onclick = () => setMode("pixels");
+$("modeColour").onclick = () => setMode("colour");
+function renderSwatches() {
+  const box = $("swatches"); box.innerHTML = "";
+  if (!isColourFont(font)) return;
+  if (brush === null || (!(brush in font.palette) && brush !== ".")) brush = Object.keys(font.palette)[0];
+  for (const k of [...Object.keys(font.palette), "."]) {
+    const b = document.createElement("button"); b.className = "swatch" + (k === brush ? " on" : "");
+    b.innerHTML = k === "." ? "erase" : `<i style="background:#${font.palette[k]}"></i>${k}`;
+    b.onclick = () => { brush = k; renderSwatches(); };
+    box.appendChild(b);
+  }
+}
+$("monoFromColour").onclick = () => { const g = font.glyphs[sel]; if (!g) return; snapshot();
+  const cols = frameCols(g); setFrame(sel, cols.map(r => r.replace(/[^.]/g, "#")), cols); changed(); };
+function colourOf(f, letter) { return "#" + ((f.palette || {})[letter] || "f2f2f2"); }
+
+// ---- history ----
+function snapshot() { undoStack.push(JSON.stringify(font)); if (undoStack.length > 200) undoStack.shift(); redoStack = []; }
+function changed() { dirty = true; status("Unsaved changes", "dirty"); render(); }
+function undo() { if (!undoStack.length) return; redoStack.push(JSON.stringify(font)); font = JSON.parse(undoStack.pop()); changed(); }
+function redo() { if (!redoStack.length) return; undoStack.push(JSON.stringify(font)); font = JSON.parse(redoStack.pop()); changed(); }
+function status(msg, cls = "") { const s = $("status"); s.textContent = msg; s.className = cls; }
+
+// ---- glyph list ----
+function drawMini(canvas, f, ch, scale = 3) {
+  const g = f.glyphs[ch], h = f.metrics.cap + f.metrics.descent;
+  const w = Math.max(1, gWidth(g) + (g ? (g.x || 0) : 0));
+  canvas.width = (w + 2) * scale; canvas.height = (h + 1) * scale;
+  const c = canvas.getContext("2d");
+  c.fillStyle = "#07080a"; c.fillRect(0, 0, canvas.width, canvas.height);
+  if (!g || !g.rows) return;
+  const useCols = g.colours && mode !== "pixels";
+  (useCols ? g.colours : g.rows).forEach((r, ry) => [...r].forEach((p, rx) => {
+    if (p === ".") return;
+    c.fillStyle = useCols ? colourOf(f, p) : "#f2f2f2";
+    c.fillRect((1 + (g.x || 0) + rx) * scale, ((g.y || 0) + ry) * scale, scale, scale);
+  }));
+}
+function renderGlyphs() {
+  const box = $("glyphs"); box.innerHTML = "";
+  Object.keys(font.glyphs).sort((a, b) => a.codePointAt(0) - b.codePointAt(0)).forEach(ch => {
+    const b = document.createElement("button");
+    b.className = ch === sel ? "sel" : "";
+    const cv = document.createElement("canvas"); drawMini(cv, font, ch);
+    const label = document.createElement("span"); label.textContent = ch === " " ? "space" : ch;
+    b.append(cv, label);
+    b.onclick = () => { sel = ch; render(); };
+    box.appendChild(b);
+  });
+}
+
+// ---- pixel editor ----
+// The glyph is edited in a frame of rows 0..cap+descent-1 (its own y offset folded in).
+function frameRows(g) {
+  const h = M().cap + M().descent, w = gWidth(g);
+  const rows = Array.from({ length: h }, () => ".".repeat(w));
+  if (g && g.rows) g.rows.forEach((r, ry) => {
+    const y = (g.y || 0) + ry;
+    if (y >= 0 && y < h) rows[y] = r;
+  });
+  return rows;
+}
+function setFrame(ch, rows, cols) {
+  const g = font.glyphs[ch] || (font.glyphs[ch] = {});
+  if (cols === undefined && g.colours) cols = frameCols(g);   // keep colours in the same frame
+  g.rows = rows; g.y = 0;
+  if (cols !== undefined) { if (cols.length && cols[0].length) g.colours = cols; else delete g.colours; }
+}
+let painting = null;
+function renderPixels() {
+  const g = font.glyphs[sel], rows = frameRows(g), w = Math.max(gWidth(g), 1), h = rows.length;
+  const cv = $("pixels"), pad = 1;
+  cv.width = (w + pad * 2) * S + 1; cv.height = h * S + 1;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#0b0c0f"; c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = "#16181d"; c.fillRect(0, M().cap * S, cv.width, M().descent * S);   // descender band
+  const cols = mode === "colour" && gWidth(g) ? frameCols(g) : null;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let fill = "#262a31";
+    if (cols) { if (cols[y][x] !== ".") fill = colourOf(font, cols[y][x]); }
+    else if (gWidth(g) && rows[y][x] === "#") fill = "#f2f2f2";
+    c.fillStyle = fill;
+    c.fillRect((x + pad) * S + 1, y * S + 1, S - 2, S - 2);
+  }
+  const line = (y, col) => { c.fillStyle = col; c.fillRect(0, y * S, cv.width, 1); };
+  line(0, "#7a4a4a"); line(M().cap - M().x_height, "#4a6a7a"); line(M().cap, "#7a4a4a");
+  // advance marker
+  c.fillStyle = "#ffd34d";
+  const advX = ((font.glyphs[sel] && font.glyphs[sel].x) || 0) * 0 + advance(font, sel) + pad;
+  c.fillRect(advX * S, 0, 2, cv.height);
+  $("glyphName").textContent = sel === " " ? "(space)" : sel + "  U+" + sel.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+  const gg = font.glyphs[sel] || {};
+  $("advAuto").checked = gg.advance === undefined;
+  $("adv").value = advance(font, sel); $("adv").disabled = gg.advance === undefined;
+  $("xoff").value = gg.x || 0;
+}
+function pixelAt(ev) {
+  const r = $("pixels").getBoundingClientRect();
+  return [Math.floor((ev.clientX - r.left) / S) - 1, Math.floor((ev.clientY - r.top) / S)];
+}
+function paint(ev) {
+  const [x, y] = pixelAt(ev), g = font.glyphs[sel];
+  const rows = frameRows(g), w = gWidth(g);
+  if (x < 0 || x >= w || y < 0 || y >= rows.length) return;
+  if (mode === "colour") {
+    const cols = frameCols(g);
+    if (painting === "start") { snapshot(); painting = "colour"; }
+    if (cols[y][x] === brush) return;
+    cols[y] = cols[y].slice(0, x) + brush + cols[y].slice(x + 1);
+    rows[y] = rows[y].slice(0, x) + (brush === "." ? "." : "#") + rows[y].slice(x + 1);
+    setFrame(sel, rows, cols); changed(); return;
+  }
+  if (painting === "start") { painting = rows[y][x] === "#" ? "." : "#"; snapshot(); }
+  if (rows[y][x] === painting) return;
+  rows[y] = rows[y].slice(0, x) + painting + rows[y].slice(x + 1);
+  setFrame(sel, rows); changed();
+}
+$("pixels").onmousedown = ev => { painting = "start"; paint(ev); };
+window.addEventListener("mousemove", ev => { if (painting) paint(ev); });
+window.addEventListener("mouseup", () => { painting = null; });
+document.querySelectorAll("[data-col]").forEach(b => b.onclick = () => {
+  const g = font.glyphs[sel] || {}, rows = frameRows(g), op = b.dataset.col;
+  if (!gWidth(g) && op.startsWith("del")) return;
+  snapshot();
+  let out = rows;
+  if (op === "addL") { out = rows.map(r => "." + r); if (gWidth(g) === 0) out = rows.map(() => "."); }
+  if (op === "addR") { out = rows.map(r => r + "."); if (gWidth(g) === 0) out = rows.map(() => "."); }
+  if (op === "delL") out = rows.map(r => r.slice(1));
+  if (op === "delR") out = rows.map(r => r.slice(0, -1));
+  if (out[0] === "") out = [];
+  let cols;
+  if (g.colours) {
+    const c0 = frameCols(g);
+    cols = op === "addL" ? c0.map(r => "." + r) : op === "addR" ? c0.map(r => r + ".")
+         : op === "delL" ? c0.map(r => r.slice(1)) : c0.map(r => r.slice(0, -1));
+    if (!out.length) cols = [];
+  }
+  setFrame(sel, out, cols); changed();
+});
+function shift(d) {
+  const rows = frameRows(font.glyphs[sel]); if (!rows[0]) return;
+  snapshot();
+  const blank = ".".repeat(rows[0].length);
+  const out = d < 0 ? rows.slice(1).concat([blank]) : [blank].concat(rows.slice(0, -1));
+  let cols;
+  if (font.glyphs[sel].colours) { const c0 = frameCols(font.glyphs[sel]); cols = d < 0 ? c0.slice(1).concat([blank]) : [blank].concat(c0.slice(0, -1)); }
+  setFrame(sel, out, cols); changed();
+}
+$("shiftUp").onclick = () => shift(-1);
+$("shiftDown").onclick = () => shift(1);
+$("clear").onclick = () => { const g = font.glyphs[sel], rows = frameRows(g); snapshot();
+  const blank = rows.map(r => ".".repeat(r.length)); setFrame(sel, blank, g.colours ? blank.slice() : undefined); changed(); };
+$("advAuto").onchange = () => { snapshot(); const g = font.glyphs[sel] || (font.glyphs[sel] = {});
+  if ($("advAuto").checked) delete g.advance; else g.advance = advance(font, sel); changed(); };
+$("adv").onchange = () => { snapshot(); font.glyphs[sel].advance = +$("adv").value; changed(); };
+$("xoff").onchange = () => { snapshot(); const v = +$("xoff").value; if (v) font.glyphs[sel].x = v; else delete font.glyphs[sel].x; changed(); };
+$("addGlyph").onclick = () => {
+  const ch = [...$("newGlyph").value][0]; if (!ch) return;
+  if (!font.glyphs[ch]) { snapshot(); const blank = frameRows({ rows: [] }).map(() => isColourFont(font) ? "......." : "...");
+    font.glyphs[ch] = { rows: blank, y: 0 }; if (isColourFont(font)) font.glyphs[ch].colours = blank.slice(); }
+  sel = ch; $("newGlyph").value = ""; changed();
+};
+
+// ---- colour styles (as mugtext's col / rows / outline / shadow) ----
+const RAINBOW = ["#ff4d4d", "#ff9a3c", "#ffe14a", "#5ce065", "#4fb7ff", "#b57bff"];
+function hex2rgb(h) { const v = parseInt(h.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; }
+function mix(a, b, t) { const A = hex2rgb(a), B = hex2rgb(b); return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",") + ")"; }
+function pixelColour(n, row) {
+  const st = $("style").value, a = $("colA").value, b = $("colB").value;
+  const rowsN = font.metrics.cap + font.metrics.descent;
+  if (st === "rainbow") return RAINBOW[n % 6];
+  if (st === "gradient") return mix(a, b, Math.min(1, row / Math.max(1, rowsN - 1)));
+  if (st === "rowbow") return RAINBOW[row % 6];
+  return a;
+}
+
+// ---- previews ----
+let pickedPair = "";
+function ledCanvas(f, text, opts) {
+  const { width, height, scale } = opts;
+  const L = layout(f, text, opts.x || 1, opts.y || 1);
+  const w = width || Math.max(34, L.end + 2), h = height || (f.metrics.cap + f.metrics.descent + 2) * text.split("\n").length;
+  const cv = document.createElement("canvas");
+  cv.width = w * scale; cv.height = h * scale;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#07080a"; c.fillRect(0, 0, cv.width, cv.height);
+  const colour = new Map();
+  if ($("busy").checked) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
+    colour.set(x + "," + y, Math.floor((x + y) / 2) % 2 ? "#3a2a55" : "#553a2a");
+  const lit = new Set(L.px.map(p => p[0] + "," + p[1]));
+  const around = [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+  if ($("outline").checked) L.px.forEach(([px_, py]) => around.forEach(([ox, oy]) => {
+    const k = (px_ + ox) + "," + (py + oy); if (!lit.has(k)) colour.set(k, $("outlineCol").value); }));
+  if ($("shadow").checked) L.px.forEach(([px_, py]) => { const k = (px_ + 1) + "," + (py + 1); if (!lit.has(k)) colour.set(k, $("shadowCol").value); });
+  L.px.forEach(([px_, py, n, row, own]) => colour.set(px_ + "," + py, own || pixelColour(n, row)));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    c.fillStyle = colour.get(x + "," + y) || "#16181c";
+    c.beginPath(); c.roundRect(x * scale + 1, y * scale + 1, scale - 2, scale - 2, scale / 4); c.fill();
+  }
+  if (!width) {   // the mug is 32 px wide: mark it
+    c.fillStyle = "rgba(255,211,77,.5)"; c.fillRect((32 + (opts.x || 1)) * scale - 1, 0, 2, cv.height);
+  }
+  if (pickedPair) L.starts.forEach((s, i) => {
+    if (!s || i === 0) return;
+    const prev = L.starts[i - 1];
+    if (prev && prev[2] + s[2] === pickedPair) { c.fillStyle = "rgba(255,211,77,.8)"; c.fillRect(s[0] * scale - 2, (s[1] - 1) * scale, 2, (f.metrics.cap + 2) * scale); }
+  });
+  cv.onclick = ev => {
+    const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / (r.width / w);
+    let best = null;
+    L.starts.forEach((s, i) => { if (s && i > 0 && L.starts[i - 1] && (!best || Math.abs(s[0] - x) < Math.abs(best[0] - x))) best = [s[0], L.starts[i - 1][2] + s[2]]; });
+    if (best) { pickedPair = best[1]; $("pair").value = pickedPair; renderKerning(); renderPreviews(); }
+  };
+  return { cv, L };
+}
+function renderPreviews() {
+  const box = $("previews"); box.innerHTML = "";
+  const lines = $("samples").value.split("\n").filter(Boolean);
+  if ($("mugView").checked) {
+    const t = document.createElement("div"); t.className = "preview-title";
+    t.innerHTML = "<span>On the mug (first two lines, 32 × 16)</span>";
+    box.appendChild(t);
+    const wrap = document.createElement("div"); wrap.className = "strip";
+    wrap.appendChild(ledCanvas(font, lines.slice(0, 2).join("\n"), { width: 32, height: 16, scale: 12, x: 0, y: 1 }).cv);
+    box.appendChild(wrap);
+  }
+  lines.forEach(text => {
+    [font, compare].forEach((f, n) => {
+      if (!f) return;
+      const { cv, L } = ledCanvas(f, text, { scale: 7 });
+      const t = document.createElement("div"); t.className = "preview-title";
+      t.innerHTML = `<span>${n ? f.name : ""}</span><span>${L.end - 1 - f.metrics.tracking} px</span>`;
+      const wrap = document.createElement("div"); wrap.className = "strip"; wrap.appendChild(cv);
+      box.append(t, wrap);
+    });
+  });
+}
+
+// ---- kerning ----
+function renderKerning() {
+  const k = font.kerning || (font.kerning = {}), p = $("pair").value;
+  $("kVal").textContent = p.length === 2 ? `${p}: ${k[p] || 0}` : "";
+  const box = $("kerns"); box.innerHTML = "";
+  Object.keys(k).sort().forEach(pair => {
+    const name = document.createElement("span"); name.className = "pair" + (pair === p ? " sel" : ""); name.textContent = JSON.stringify(pair);
+    const val = document.createElement("span"); val.textContent = k[pair];
+    const pick = document.createElement("button"); pick.textContent = "edit";
+    pick.onclick = () => { $("pair").value = pair; pickedPair = pair; renderKerning(); renderPreviews(); };
+    const del = document.createElement("button"); del.textContent = "×";
+    del.onclick = () => { snapshot(); delete k[pair]; changed(); };
+    box.append(name, val, pick, del);
+  });
+}
+function kern(d) {
+  const p = $("pair").value; if ([...p].length !== 2) return;
+  snapshot();
+  const k = font.kerning || (font.kerning = {});
+  k[p] = (k[p] || 0) + d; if (!k[p]) delete k[p];
+  pickedPair = p; changed();
+}
+$("kMinus").onclick = () => kern(-1);
+$("kPlus").onclick = () => kern(1);
+$("pair").oninput = () => { pickedPair = $("pair").value; renderKerning(); renderPreviews(); };
+
+function renderMetrics() {
+  const box = $("metrics"); box.innerHTML = "";
+  for (const [k, v] of Object.entries(M())) {
+    const row = document.createElement("div"); row.className = "row";
+    const l = document.createElement("label"); l.textContent = k; l.style.width = "90px";
+    const i = document.createElement("input"); i.type = "number"; i.value = v;
+    i.onchange = () => { snapshot(); M()[k] = +i.value; changed(); };
+    row.append(l, i); box.appendChild(row);
+  }
+}
+
+function renderPalette() {
+  if (!isColourFont(font)) return;
+  const box = $("metrics");
+  const h = document.createElement("h2"); h.textContent = "Palette"; h.style.marginTop = "14px"; box.appendChild(h);
+  for (const [k, v] of Object.entries(font.palette)) {
+    const row = document.createElement("div"); row.className = "row";
+    const l = document.createElement("label"); l.textContent = k; l.style.width = "20px";
+    const i = document.createElement("input"); i.type = "color"; i.value = "#" + v;
+    i.onchange = () => { snapshot(); font.palette[k] = i.value.slice(1).toUpperCase(); changed(); };
+    row.append(l, i); box.appendChild(row);
+  }
+}
+function render() { $("modeSeg").hidden = !isColourFont(font); renderGlyphs(); renderPixels(); renderKerning(); renderPreviews(); renderMetrics(); renderPalette(); renderSwatches(); }
+
+// ---- load / save ----
+async function loadFont(id) {
+  const r = await fetch("/api/font/" + id); font = await r.json(); fontId = id;
+  const symId = $("symSel").value;                  // refresh the symbols too (they may have been saved)
+  if (symId) moji = symId === id ? font : await (await fetch("/api/font/" + symId)).json();
+  undoStack = []; redoStack = []; dirty = false;
+  if (!isColourFont(font) && mode === "colour") { mode = "pixels"; document.body.classList.remove("colour"); }
+  if (!font.glyphs[sel]) sel = Object.keys(font.glyphs)[0];
+  status("Loaded " + font.name); render();
+}
+async function save() {
+  status("Saving…");
+  const r = await fetch("/api/font/" + fontId, { method: "PUT", body: JSON.stringify(font) });
+  const j = await r.json();
+  if (j.ok) { dirty = false; status("Saved and built ✓ " + (j.message || "").split("\n")[0]); }
+  else status("Save failed: " + j.error, "bad");
+}
+$("save").onclick = save;
+$("undo").onclick = undo; $("redo").onclick = redo;
+$("samples").value = localStorage.getItem("mugfont-samples") ||
+  "Hello, mug!\nErase? No Yes\n\u2615 120 mg \u2764 \u2713\nillicit: 1,1.1\nThe quick brown fox\njumps over the lazy dog.\nTo Ta Ty LT r. F, P.\n12:45 pm 99.5%";
+$("samples").oninput = () => { localStorage.setItem("mugfont-samples", $("samples").value); renderPreviews(); };
+$("mugView").onchange = renderPreviews;
+for (const id of ["style", "colA", "colB", "outline", "outlineCol", "shadow", "shadowCol", "busy", "monoSym"]) {
+  $(id).oninput = renderPreviews; $(id).onchange = renderPreviews;
+}
+$("fontSel").onchange = async () => {
+  if (dirty && !confirm("Discard unsaved changes?")) { $("fontSel").value = fontId; return; }
+  await loadFont($("fontSel").value);
+};
+$("symSel").onchange = async () => {
+  const id = $("symSel").value;
+  localStorage.setItem("mugfont-symbols", id);
+  moji = id ? await (await fetch("/api/font/" + id)).json() : null;
+  renderPreviews();
+};
+$("compareSel").onchange = async () => {
+  const id = $("compareSel").value;
+  compare = id ? await (await fetch("/api/font/" + id)).json() : null;
+  renderPreviews();
+};
+window.addEventListener("keydown", ev => {
+  const mod = ev.metaKey || ev.ctrlKey;
+  if (mod && ev.key === "s") { ev.preventDefault(); save(); return; }
+  if (mod && ev.key.toLowerCase() === "z") { ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName) || mod) return;
+  if (ev.key.length === 1 && font.glyphs[ev.key]) { sel = ev.key; render(); }
+});
+window.addEventListener("beforeunload", ev => { if (dirty) { ev.preventDefault(); ev.returnValue = ""; } });
+
+(async () => {
+  const list = await (await fetch("/api/fonts")).json();
+  for (const f of list) {
+    $("fontSel").add(new Option(f.name, f.id));
+    $("compareSel").add(new Option(f.name, f.id));
+  }
+  for (const f of list.filter(f => f.id.startsWith("mug-moji"))) $("symSel").add(new Option(f.name, f.id));
+  const symStart = localStorage.getItem("mugfont-symbols") ?? (list.find(f => f.id === "mug-moji") ? "mug-moji" : "");
+  $("symSel").value = list.find(f => f.id === symStart) ? symStart : "";
+  if ($("symSel").value) moji = await (await fetch("/api/font/" + $("symSel").value)).json();
+  const start = list.find(f => f.id === "mug-sans") || list[0];
+  $("fontSel").value = start.id;
+  await loadFont(start.id);
+  const other = list.find(f => f.id !== start.id);
+  if (other) { $("compareSel").value = other.id; compare = await (await fetch("/api/font/" + other.id)).json(); renderPreviews(); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "id": "mug-moji5",
+  "name": "Mug Moji 5",
+  "version": 1,
+  "description": "Mug Moji at 5 px tall (5x5, 4x5 for the narrow ones), the height of Mug Sans and Mug OEM capitals. Same palette and code points as mug-moji.",
+  "metrics": {"cap": 5, "x_height": 4, "descent": 0, "line_height": 6, "tracking": 1, "space": 3},
+  "palette": {"w": "F2F2F2", "s": "A9AEB8", "r": "FF4D4D", "o": "FF9A3C", "y": "FFE14A", "g": "5CE065", "c": "7FDFFF", "b": "4FB7FF", "B": "2D5FBF", "p": "FF6BB0", "n": "A0632E"},
+  "glyphs": {
+    " ": {"rows": [], "y": 0},
+    "⏰": {"rows": ["#...#", ".###.", "#####", "#####", ".###."], "y": 0, "colours": ["r...r", ".rrr.", "rwBwr", "rwwwr", ".rrr."]},
+    "☀": {"rows": ["#.#.#", ".###.", "#####", ".###.", "#.#.#"], "y": 0, "colours": ["y.y.y", ".ooo.", "yoooy", ".ooo.", "y.y.y"]},
+    "☁": {"rows": ["..##.", ".####", "#####", "#####", "....."], "y": 0, "colours": ["..ww.", ".wwww", "wwwww", "sssss", "....."]},
+    "☂": {"rows": [".###.", "#####", "..#..", "#.#..", ".#..."], "y": 0, "colours": [".ppp.", "ppppp", "..s..", "s.s..", ".s..."]},
+    "★": {"rows": ["..#..", "#####", ".###.", ".#.#.", "#...#"], "y": 0, "colours": ["..y..", "yyyyy", ".yyy.", ".y.y.", "y...y"]},
+    "☕": {"rows": [".....", "####.", "#####", "####.", ".##.."], "y": 0, "colours": [".s.s.", "wnnw.", "wwwww", "wwww.", ".ww.."]},
+    "☺": {"rows": [".###.", "#.#.#", "#####", "#...#", ".###."], "y": 0, "colours": [".yyy.", "y.y.y", "yyyyy", "y...y", ".yyy."]},
+    "♪": {"rows": ["..##", "..#.", "..#.", "###.", "##.."], "y": 0, "colours": ["..pp", "..p.", "..p.", "ppp.", "pp.."]},
+    "⚠": {"rows": ["..#..", ".#.#.", ".#.#.", "#####", "##.##"], "y": 0, "colours": ["..y..", ".y.y.", ".y.y.", "yyyyy", "yy.yy"]},
+    "⚡": {"rows": ["..##", ".##.", "####", ".##.", "##.."], "y": 0, "colours": ["..yy", ".yy.", "yyyy", ".yy.", "yy.."]},
+    "✉": {"rows": ["#####", "#.#.#", "##.##", "#####"], "y": 1, "colours": ["wwwww", "w.w.w", "ww.ww", "wwwww"]},
+    "✓": {"rows": ["....#", "...##", "#.##.", "###..", ".#..."], "y": 0, "colours": ["....g", "...gg", "g.gg.", "ggg..", ".g..."]},
+    "✗": {"rows": ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"], "y": 0, "colours": ["r...r", ".r.r.", "..r..", ".r.r.", "r...r"]},
+    "❄": {"rows": ["#.#.#", ".###.", "##.##", ".###.", "#.#.#"], "y": 0, "colours": ["c.c.c", ".ccc.", "cc.cc", ".ccc.", "c.c.c"]},
+    "❤": {"rows": [".#.#.", "#####", "#####", ".###.", "..#.."], "y": 0, "colours": [".r.r.", "rwrrr", "rrrrr", ".rrr.", "..r.."]}
+  },
+  "kerning": {}
+}

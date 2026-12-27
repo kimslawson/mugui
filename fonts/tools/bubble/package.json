@@ -1,0 +1,9 @@
+{
+  "name": "mug-fonts-bubble-grabber",
+  "private": true,
+  "type": "module",
+  "description": "Fetches the Bubble Bot text fonts for your own use; see README.md",
+  "dependencies": {
+    "@jeejio-bubble/bot": "0.1.11"
+  }
+}

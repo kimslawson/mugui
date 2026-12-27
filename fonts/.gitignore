@@ -1,0 +1,11 @@
+# Bubble's own fonts, fetched and decoded by tools/bubble/ for your own use: they're
+# Bubble's (Jeejio's), so they stay out of git. (The working repo tracks its earlier
+# measurements of them; the public mugui repo leaves those out.)
+/bubble/
+src/bot-*.json
+build/bot-*
+/bot-*.json
+/bot-*.png
+tools/bubble/node_modules/
+__pycache__/
+tools/bubble/package-lock.json
