@@ -152,8 +152,9 @@ class Remote:
         self.handlers = {}          # key -> fn(value), for {"key": value} messages
 
     def on_message(self, *args):
-        """mpy_message's callback. On the mug (firmware 01.01.0143) it gets the Bot's
-        pushMessage text; taking the last argument, as text or bytes, works there."""
+        """mpy_message's callback. On the mug (firmware 01.01.0143, 2026-12-27) the
+        firmware calls it with one argument, the Bot's pushMessage text as a str.
+        Taking the last argument, and decoding bytes, also covers other forms."""
         text = args[-1] if args else ""
         if isinstance(text, (bytes, bytearray)):
             text = bytes(text).decode()
