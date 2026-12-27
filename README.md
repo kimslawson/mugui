@@ -127,6 +127,8 @@ choice = d.tap()          # index of the chosen button
 
 ## Date picker
 
+![A double tap opens the date picker over an app showing Dec 21 2026; the month and day are picked from sliding lists, and OK gives Oct 24](previews/date-picker.gif)
+
 ```python
 p = mugui.DatePicker((2026, 12, 13), shown=(2026, 12, 13), order="MDY")
 # every frame: p.update(dt, pitch); p.draw()
@@ -147,6 +149,8 @@ Feb 28). Years run 1900-2100 by default (`years=`). Titles start scrolling after
 are `(y, m, d, h, mi)`. Used by Daylight Globe (double tap).
 
 ## Questions from a phone
+
+![A question, "Coffee?", arrives over a running app; a tilt and a tap answer Yes, the app carries on, and the Bot gets {"id":"a7","b":1,"t":"Yes"}](previews/questions.gif)
 
 ```python
 remote = mugui.Remote.install()   # once; later calls (an app inside a launcher) get the same one
@@ -193,7 +197,8 @@ aren't included, but [`fonts/tools/bubble/`](fonts/tools/bubble) fetches them fo
 - **Previews:** `make_previews.py` renders the dialog previews (needs ffmpeg):
   `previews/*.gif` in the built-in font as measured on the mug, and the same scenes in
   `previews/mug-sans/` (`tour`, `erase`, `marquee`, `buttons`, `no-icon`, `icons`).
-  `make_reels.py` films the examples with mugreel (`previews/input-and-settings.gif`).
+  `make_reels.py` films mugui at work with mugreel (`previews/input-and-settings.gif`,
+  `date-picker.gif`, `questions.gif`).
 - **Where it's developed:** mugui and its fonts are developed in the authors' working
   repository, with the apps that use them, and mirrored here. There, `shared/mugui/` and
   `shared/fonts/` are the originals, and `shared/mugui/sync.py` copies the package into
