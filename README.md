@@ -36,6 +36,41 @@ font; `font=mugui.BUILTIN` asks for that on purpose, and `font=` takes any other
 Try it all without a mug in [mugsim](https://github.com/kimslawson/mugsim), and film demo
 GIFs with [mugreel](https://github.com/kimslawson/mugreel).
 
+## New to this? Step by step
+
+1. **Start from a working app**: a PixelMug Studio project with an `mpy/` folder, or this
+   repository's [examples/lamp](examples/lamp).
+2. **Copy two things into `mpy/`**: the `mugui` folder and `mugtext.py`. That's all it
+   needs (about 70 KB), and nothing is installed on the mug.
+3. **Use one `mugui.Input` for everything the user does.** Call `inp.frame()` once each
+   time round your loop: it reads the touch pad and the motion sensor, and pauses as the
+   mug needs. Then look at `inp.events`.
+4. **Try it without the mug** in [mugsim](https://github.com/kimslawson/mugsim):
+   `python3 sim.py path/to/my-app`, then tap, tilt and shake in the browser.
+5. **Send it to the mug** the way you deploy any app (PixelMug Studio runs it from the
+   project folder).
+
+## FAQ
+
+**Do I have to use all of it?** No. Take what you need: `Input` alone, or a dialog alone.
+Each piece works without the others.
+
+**Why must every loop call `inp.frame()`?** The mug needs a short pause every time round
+a loop, or PixelMug Studio loses touch with it and the app stops. `frame()` takes that
+pause for you, and keeps the frames evenly paced.
+
+**Holding the touch pad quits my app.** That's the mug's firmware, not mugui: a 1-second
+hold always exits. Use taps, double taps and tilts for your controls.
+
+**Do settings survive a redeploy?** Yes. `Settings` keeps them in the mug's NVS memory,
+which outlasts a redeploy and firmware updates, but not a factory reset.
+
+**The text doesn't fit.** Mug Sans already fits more than the mug's own font. Shorten the
+words, or let a dialog scroll them. The designer page in [`fonts/`](fonts) shows what fits
+on 32 × 16.
+
+**Can I change the colours?** Yes: dialogs, menus and pickers take an `accent=` colour.
+
 ## Input
 
 `inp = mugui.Input()` starts the motion sensor (if the mug has one) and `inp.frame()`, called
