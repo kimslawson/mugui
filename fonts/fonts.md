@@ -96,11 +96,11 @@ Open `designer.html` to lay out text on a 32 x 16 screen with the real glyphs.
 ## Mug Moji (`mug-moji`)
 
 - File: src/mug-moji.json
-- Glyphs drawn: 21 (1 codes blank)
+- Glyphs drawn: 23 (1 codes blank)
 - Ink rows: 0 to 6 below the text origin; line height 8
 - Advances: 3, 8 px; widest glyph 7 px, tallest 7 px
 - On 32 x 16, wide characters (advance 8): 4 per line; 2 lines with descenders, 1 lines of capitals only (8 px tall, 1 px apart)
-- Codes drawn: 8505, 8855, 9200, 9728-9730, 9733, 9749, 9786, 9834, 9881, 9888-9889, 9993, 10003, 10007, 10052, 10067, 10084, 57344, 128197
+- Codes drawn: 8505, 8855, 9200, 9728-9730, 9733, 9749, 9786, 9834, 9881, 9888-9889, 9993, 10003, 10007, 10052, 10067, 10084, 57344-57346, 128197
 - Sheet: [mug-moji.png](mug-moji.png)
 - Glyph boxes (top row, height: characters):
   - y 0, 6 tall: `✓`
@@ -111,11 +111,11 @@ Open `designer.html` to lay out text on a 32 x 16 screen with the real glyphs.
 ## Mug Moji 5 (`mug-moji5`)
 
 - File: src/mug-moji5.json
-- Glyphs drawn: 21 (1 codes blank)
+- Glyphs drawn: 23 (1 codes blank)
 - Ink rows: 0 to 4 below the text origin; line height 6
 - Advances: 3, 5, 6 px; widest glyph 5 px, tallest 5 px
 - On 32 x 16, wide characters (advance 6): 5 per line; 2 lines with descenders, 2 lines of capitals only (6 px tall, 1 px apart)
-- Codes drawn: 8505, 8855, 9200, 9728-9730, 9733, 9749, 9786, 9834, 9881, 9888-9889, 9993, 10003, 10007, 10052, 10067, 10084, 57344, 128197
+- Codes drawn: 8505, 8855, 9200, 9728-9730, 9733, 9749, 9786, 9834, 9881, 9888-9889, 9993, 10003, 10007, 10052, 10067, 10084, 57344-57346, 128197
 - Sheet: [mug-moji5.png](mug-moji5.png)
 - Glyph boxes (top row, height: characters):
   - y 0, 4 tall: `☁`

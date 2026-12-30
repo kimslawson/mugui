@@ -5,7 +5,10 @@
 
 Open http://127.0.0.1:8750. Saving writes src/<id>.json and
 rebuilds that font (device file, BDF, catalogue entry, specimen sheet) and
-the designer. Listens on 127.0.0.1 only.
+the designer, then spreads the built fonts to where they're used (spread()):
+mugui's package, the apps and Holler's WebApp in the working repo, or the
+mugui package beside these fonts in the public mugui repo. Listens on
+127.0.0.1 only.
 """
 
 import argparse
@@ -13,6 +16,8 @@ import importlib
 import io
 import json
 import os
+import shutil
+import subprocess
 import sys
 import traceback
 from contextlib import redirect_stdout
@@ -21,6 +26,34 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tools"))
 import mugfont  # noqa: E402
+
+
+FONTS = os.path.dirname(HERE)
+MUGUI_SYNC = os.path.join(os.path.dirname(FONTS), "mugui", "sync.py")    # the working repo
+MUGUI_PACKAGE = os.path.join(os.path.dirname(FONTS), "mugui")            # the public mugui repo
+CARRIED = ("mug-sans.mugfont.json", "mug-moji.mugfont.json", "mug-moji5.mugfont.json")   # mugui's own
+
+
+def spread():
+    """Copies the built fonts to where they're used, so editing here is the whole
+    job: shared/mugui/sync.py in the working repo (mugui's package, every app's
+    copies, Holler's WebApp); in the public mugui repo, the fonts the mugui
+    package carries. Returns a line for the editor's status."""
+    if os.path.isfile(MUGUI_SYNC):
+        out = subprocess.run([sys.executable, "-B", MUGUI_SYNC], capture_output=True, text=True)
+        updated = [line for line in out.stdout.splitlines() if line.startswith("updated ")]
+        if out.returncode:
+            return "couldn't spread the fonts: %s" % (out.stderr.strip() or out.stdout.strip())
+        return "spread to mugui and the apps (%d file%s updated)" % (len(updated), "" if len(updated) == 1 else "s")
+    if os.path.isfile(os.path.join(MUGUI_PACKAGE, "__init__.py")):
+        n = 0
+        for name in CARRIED:
+            src, dst = os.path.join(FONTS, "build", name), os.path.join(MUGUI_PACKAGE, name)
+            if os.path.isfile(src) and (not os.path.isfile(dst) or open(src, "rb").read() != open(dst, "rb").read()):
+                shutil.copyfile(src, dst)
+                n += 1
+        return "copied %d font%s into the mugui package" % (n, "" if n == 1 else "s")
+    return ""
 
 
 def fresh():
@@ -70,7 +103,11 @@ class Handler(BaseHTTPRequestHandler):
             log = io.StringIO()
             with redirect_stdout(log):
                 mf.build([fid])
-            self.send(200, {"ok": True, "message": log.getvalue().strip()})
+            message = log.getvalue().strip()
+            spread_note = spread()
+            if spread_note:
+                message += "; " + spread_note
+            self.send(200, {"ok": True, "message": message})
         except Exception as e:
             traceback.print_exc()
             self.send(400, {"ok": False, "error": str(e)})

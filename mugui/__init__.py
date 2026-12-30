@@ -8,7 +8,7 @@
 #   mugui.Remote.install()                                # remote.py: questions from a phone
 #
 # Copy the mugui folder and mugtext.py into your app's mpy/ folder. Text is in Mug
-# Sans and the icons come from Mug Moji (both font files are in the folder); without
+# Sans and the icons come from Mug Moji (the font files are in the folder); without
 # mugtext.py the text is in the mug's own font.
 #
 # Canonical copy: shared/mugui/mugui/ (shared/mugui/sync.py copies it into apps).

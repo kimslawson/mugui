@@ -55,8 +55,9 @@ PEEK = 4                # px of the next button kept in view when panning
 # Standard icons, by name: characters of the Mug Moji font (shared/fonts), whose
 # one-colour 7x7 shapes are the icons: white shapes, symbols knocked out (ok is a
 # bold check: knocked out of a circle it looked too much like error's X). Mug Moji 5
-# has 5x5 versions of the same characters, for text. Any other Mug Moji character
-# works as an icon too (icon="\u2605" for the star), and so do 7 rows of "#" and ".".
+# has 5x5 versions of the same characters: icon_rows(icon, size=5), for small spots
+# in an app's own drawing. Any other Mug Moji character works as an icon too
+# (icon="\u2605" for the star), and so do 7 rows of "#" and ".".
 ICONS = {
     "warning": "\u26a0",       # ⚠
     "info": "\u2139",          # ℹ
@@ -68,18 +69,21 @@ ICONS = {
     "calendar": "\U0001f4c5",  # 📅
     "settings": "\u2699",      # ⚙ (SettingsMenu's)
 }
-_MOJI = []                      # Mug Moji's glyph table, loaded once
-_ROWS = {}                      # character -> its 7 rows, as made
+MOJI_FONTS = {7: "mug-moji.mugfont.json", 5: "mug-moji5.mugfont.json"}   # icon size -> font
+_MOJI = {}                      # size -> the font's glyph table, loaded once
+_ROWS = {}                      # (character, size) -> its rows, as made
 
 
-def _moji():
-    """Mug Moji's glyphs (the built font's "g" table): the app's own fonts/ copy if it
-    has one, else the copy in this package; {} if neither can be read."""
-    if not _MOJI:
+def _moji(size):
+    """Mug Moji's glyphs at this size (7 or 5; the built font's "g" table): the app's
+    own fonts/ copy if it has one, else the copy in this package; {} if neither can be
+    read."""
+    if size not in _MOJI:
         import json
+        name = MOJI_FONTS[size]
         here = __file__.rsplit("/", 1)[0] if "/" in __file__ else "mugui"
         table = {}
-        for path in ("fonts/mug-moji.mugfont.json", here + "/mug-moji.mugfont.json"):
+        for path in ("fonts/" + name, here + "/" + name):
             try:
                 with open(path) as fh:
                     table = json.load(fh)["g"]
@@ -87,33 +91,34 @@ def _moji():
             except (OSError, ValueError, KeyError):
                 pass
         if not table:
-            print("mugui: no Mug Moji font (mug-moji.mugfont.json), so no icons")
-        _MOJI.append(table)
-    return _MOJI[0]
+            print("mugui: no %s, so no %dx%d icons" % (name, size, size))
+        _MOJI[size] = table
+    return _MOJI[size]
 
 
-def icon_rows(icon):
-    """An icon as 7 rows of "#" and ".": from a name (ICONS), a Mug Moji character,
-    or rows given as they are. None for no icon, or one the font lacks."""
+def icon_rows(icon, size=7):
+    """An icon as `size` rows of "#" and ".": from a name (ICONS), a Mug Moji
+    character, or rows given as they are. size: 7 (Mug Moji, the dialogs' icons) or 5
+    (Mug Moji 5). None for no icon, or one the font lacks."""
     if not icon:
         return None
     if not isinstance(icon, str):
         return icon                              # rows of its own
     ch = ICONS.get(icon, icon)
-    rows = _ROWS.get(ch)
+    rows = _ROWS.get((ch, size))
     if rows is None:
-        g = _moji().get(ch)                      # [advance, x0, y0, width, row bits]
+        g = _moji(size).get(ch)                  # [advance, x0, y0, width, row bits]
         if g is None:
-            print("mugui: no icon %r" % icon)
+            print("mugui: no %dx%d icon %r" % (size, size, icon))
             return None
         _, x0, y0, w, bits = g
-        grid = [["."] * 7 for _ in range(7)]
+        grid = [["."] * size for _ in range(size)]
         for ry, b in enumerate(bits):
             for rx in range(w):
                 x, y = x0 + rx, y0 + ry
-                if (b >> (w - 1 - rx)) & 1 and 0 <= x < 7 and 0 <= y < 7:
+                if (b >> (w - 1 - rx)) & 1 and 0 <= x < size and 0 <= y < size:
                     grid[y][x] = "#"
-        rows = _ROWS[ch] = tuple("".join(r) for r in grid)
+        rows = _ROWS[(ch, size)] = tuple("".join(r) for r in grid)
     return rows
 
 

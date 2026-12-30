@@ -130,9 +130,12 @@ choice = d.tap()          # index of the chosen button
   font (`icon="★"`); your own (7 strings of `#` and `.`); or `None` for a full-width title.
   `icon_colour` tints it. The named icons are Mug Moji characters too (`mugui.ICONS` maps each
   name to its character, `mugui.icon_rows()` gives its rows), drawn from the font's one-colour
-  shapes, so they live in one place: [`fonts/`](fonts) (Mug Moji 5 has them at 5 × 5, for
-  text). The package carries `mug-moji.mugfont.json` for them, as it carries Mug Sans; an app's
-  own `fonts/mug-moji.mugfont.json` wins if it has one.
+  shapes, so they live in one place: [`fonts/`](fonts). Mug Moji 5 has them at 5 × 5:
+  `mugui.icon_rows(icon, size=5)` gives those, for small spots in an app's own drawing (Mug
+  Hero's results cups are its mug). The package carries `mug-moji.mugfont.json` and
+  `mug-moji5.mugfont.json` for them, as it carries Mug Sans; an app's own `fonts/` copies win.
+  Apps' own icons live in Mug Moji too, in the Private Use Area: Labyrinth's maze (U+E001)
+  and Mug Hero's note (U+E002).
 - **Title:** up to 6 characters next to an icon (8 without) fit; longer titles scroll as a
   marquee: pinned for `pause_s` (3 s), smooth scroll at `scroll_px_s` (10 px/s) until the end
   shows, `pause_s` again, then back to the start. The window starts 1 px left of the text, so
