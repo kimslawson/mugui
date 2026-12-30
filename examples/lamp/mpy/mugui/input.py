@@ -52,6 +52,7 @@ import time
 
 class Input:
     between_frames = None
+    log_turns = False          # print when a turn passes half a circle (for chasing problems)
 
     def __init__(self, frame_ms=40, triple=False, tilt_deg=12.0, repeat_first_s=0.6,
                  repeat_s=0.3, repeat_fast_s=None, shake_g=0.8, shake_jolts=4,
@@ -73,6 +74,7 @@ class Input:
         self.spin_deg, self.spin_ms = spin_deg, int(spin_s * 1000)
         self.yaw = None
         self._turns, self._last_yaw = [], None          # (ticks, degrees turned) per frame
+        self._half = False                              # this turn has passed 180 (log_turns)
         self.events = []
         self.dt = 0.0
         self.pitch = self.roll = self.accel = None
@@ -169,7 +171,7 @@ class Input:
         self.yaw = yaw % 360.0
         last, self._last_yaw = self._last_yaw, yaw
         if last is None or abs(pitch) > 45 or abs(roll) > 45:
-            self._turns = []                            # tipped over: start again
+            self._turns, self._half = [], False         # tipped over: start again
             return
         d = (yaw - last + 180.0) % 360.0 - 180.0         # the turn since the last frame
         if abs(d) > 90:
@@ -180,9 +182,15 @@ class Input:
             turns.pop(0)
         net = sum(t[1] for t in turns)
         gross = sum(abs(t[1]) for t in turns)
+        if Input.log_turns:
+            if abs(net) >= 180 and not self._half:
+                self._half = True
+                print("mugui: turned %d degrees" % net)
+            elif abs(net) < 90:
+                self._half = False
         if abs(net) >= self.spin_deg and abs(net) >= 0.85 * gross:
             self.events.append("spin")
-            self._turns = []                            # one spin, not one per frame after
+            self._turns, self._half = [], False         # one spin, not one per frame after
 
     def _step(self, axis, angle, plus, minus):
         state = self._steps[axis]

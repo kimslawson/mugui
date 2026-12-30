@@ -99,6 +99,10 @@ since the last frame and fills in:
   any app, as "go home". Turn the mug by its body or handle, **without touching the pad**:
   a hand resting on the pad for 1 s is the firmware's quit (as on the first try on a real
   mug, 2026-12-27: likely, not proven). It worked on the mug once the pad was left alone.
+  Twice that day, though, a turn in Mugtalk dropped the mug to its clock screen with the pad
+  untouched and no Python error, so something below Python stopped it; not explained yet.
+  `mugui.Input.log_turns = True` prints when a turn passes half a circle (the launcher sets
+  it), so a log shows whether the turn was under way when something went wrong.
 - `invert_x`, `invert_y` flip `downhill` if a game feels backwards; `frame_ms` (40) sets the pace.
 - Holding the pad for 1 s quits the app: that's the firmware.
 
@@ -121,8 +125,14 @@ choice = d.tap()          # index of the chosen button
 
 - **Look:** black background, white content, one accent colour (per dialog) for the focused
   button. Buttons are filled with the label knocked out in black and 1-px rounded corners.
-- **Icon:** 7 × 7, one colour: `warning`, `info`, `question`, `error`, `ok`, `mug`, `heart`, or
-  your own (7 strings of `#` and `.`), or `None` for a full-width title. `icon_colour` tints it.
+- **Icon:** 7 × 7, one colour: `warning`, `info`, `question`, `error`, `ok`, `mug`, `heart`,
+  `calendar` or `settings` (the cog `SettingsMenu` uses); any other character of the Mug Moji
+  font (`icon="★"`); your own (7 strings of `#` and `.`); or `None` for a full-width title.
+  `icon_colour` tints it. The named icons are Mug Moji characters too (`mugui.ICONS` maps each
+  name to its character, `mugui.icon_rows()` gives its rows), drawn from the font's one-colour
+  shapes, so they live in one place: [`fonts/`](fonts) (Mug Moji 5 has them at 5 × 5, for
+  text). The package carries `mug-moji.mugfont.json` for them, as it carries Mug Sans; an app's
+  own `fonts/mug-moji.mugfont.json` wins if it has one.
 - **Title:** up to 6 characters next to an icon (8 without) fit; longer titles scroll as a
   marquee: pinned for `pause_s` (3 s), smooth scroll at `scroll_px_s` (10 px/s) until the end
   shows, `pause_s` again, then back to the start. The window starts 1 px left of the text, so

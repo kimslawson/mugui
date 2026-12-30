@@ -19,8 +19,8 @@ The sources are in `src/` (all paths here are relative to this folder):
 | `mug-sans.json` | **Mug Sans**, an original design and mugui's font. Proportional: 5 px capitals, 4 px x-height, 1 px descenders, 1 px tracking; 1 px i l . , : ! ', 5 px M W m w, 3 px digits (they line up); ASCII plus • and 5 × 5 arrows ← ↑ → ↓ |
 | `mug-oem.json` | MicroPyxel's built-in font as measured on the mug, monospaced, with surgical fixes (k, m). Candidates for more: w, N, G, R, $ |
 | `mug-lcd57.json` | Monospaced 5×7 glyphs in a 6×8 cell, after the Hitachi HD44780 character LCD (A00 table): 5 characters and 2 lines on the mug. 0x5C is a backslash and 0x7E a tilde (the chip has ¥ and →) |
-| `mug-moji.json` | 15 colour symbols, 7 × 7, at their Unicode code points (☕ ❤ ✓ ✗ ⚠ ★ ☀ ☁ ☂ ⚡ ❄ ♪ ☺ ✉ ⏰), each with a one-colour version. Text fonts borrow them (see Colour symbols) |
-| `mug-moji5.json` | The same symbols at 5 px tall (5 × 5, 4 × 5 for ⚡ ♪), the height of Mug Sans and Mug OEM capitals; same code points and palette, so either can be the fallback |
+| `mug-moji.json` | 21 colour symbols, 7 × 7, at their Unicode code points (☕ ❤ ✓ ✗ ⚠ ★ ☀ ☁ ☂ ⚡ ❄ ♪ ☺ ✉ ⏰ ℹ ❓ ⊗ ⚙ 📅, and a mug without steam at U+E000 in the Private Use Area, as Unicode has none), each with a one-colour version. Text fonts borrow them (see Colour symbols). The one-colour versions are also **mugui's dialog icons**: mugui reads them from this font (its `ICONS` names each one's character) |
+| `mug-moji5.json` | The same symbols at 5 px tall (5 × 5, 4 × 5 for ⚡ ♪), the height of Mug Sans and Mug OEM capitals; same code points and palette, so either can be the fallback. mugui's icons are here at 5 × 5 too, for text |
 
 ## Edit
 

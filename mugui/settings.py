@@ -138,7 +138,7 @@ class Action:
         self.label, self.result = label, label if result is None else result
 
 
-ICON = ("..#.#..", ".#####.", "###.###", ".#...#.", "###.###", ".#####.", "..#.#..")   # a cog
+ICON = "settings"      # the cog, Mug Moji's ⚙ (mugui.ICONS)
 
 
 class SettingsMenu:

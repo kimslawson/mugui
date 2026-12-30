@@ -306,7 +306,6 @@ def captioned_gif(frames, out, font, motion=False, tilt_step=1, audio=None):
     print("wrote %s: %d frames, %.1f s, %d KB" % (out, n, n / FPS, os.path.getsize(out) // 1024))
 
 
-HEART = (".##.##.", "#######", "#######", "#######", ".#####.", "..###..", "...#...")
 RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE, PINK = (0xFF3B5C, 0xFF8C1A, 0xFFE135, 0x2ECC40,
                                                   0x2D7DFF, 0x9B4DFF, 0xFF4D6D)
 
@@ -328,8 +327,10 @@ ICONS = [
           pause_s=0.4), 1.6, {0.8: 1}),
     (dict(title="Careful", buttons=("OK",), icon="warning", accent=YELLOW, pause_s=0.4), 1.6, {}),
     (dict(title="Refill", buttons=("Yes!",), icon="mug", accent=BLUE), 1.6, {}),
-    (dict(title="Love it", buttons=("Yes!",), icon=HEART, icon_colour=PINK, accent=PINK,
+    (dict(title="Love it", buttons=("Yes!",), icon="heart", icon_colour=PINK, accent=PINK,
           pause_s=0.4), 1.6, {}),
+    (dict(title="Dec 21", buttons=("OK",), icon="calendar", accent=BLUE), 1.6, {}),
+    (dict(title="Setup", buttons=("Done",), icon="settings", accent=BLUE), 1.6, {}),
 ]
 
 
